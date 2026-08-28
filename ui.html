@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      font-size: 12px;
+      color: #1a1a1a;
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* ── タブバー ── */
+    .tab-bar {
+      display: flex;
+      border-bottom: 1px solid #e5e5e5;
+      flex-shrink: 0;
+    }
+
+    .tab {
+      flex: 1;
+      padding: 10px 4px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 500;
+      color: #888;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: color 0.15s, border-color 0.15s;
+      user-select: none;
+    }
+
+    .tab:hover { color: #555; }
+
+    .tab.active {
+      color: #18a0fb;
+      border-bottom-color: #18a0fb;
+      font-weight: 600;
+    }
+
+    /* ── タブコンテンツ ── */
+    .tab-content {
+      display: none;
+      padding: 16px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    /* ── フォーム要素 ── */
+    .description {
+      font-size: 12px;
+      color: #555;
+      line-height: 1.5;
+      margin-bottom: 12px;
+    }
+
+    .field-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: nowrap;
+    }
+
+    .field-row label {
+      font-size: 12px;
+      color: #333;
+      white-space: nowrap;
+      min-width: auto;
+    }
+
+    .field-row input[type="number"] {
+      width: 56px;
+      height: 30px;
+      padding: 0 8px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      font-size: 12px;
+      color: #1a1a1a;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .field-row input[type="number"]:focus { border-color: #18a0fb; }
+
+    .field-row .unit { font-size: 12px; color: #888; white-space: nowrap; }
+    .field-row .sep  { font-size: 12px; color: #aaa; }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 10px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .radio-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .radio-row > span { font-size: 12px; color: #333; white-space: nowrap; }
+
+    .radio-option {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .sub-divider {
+      border: none;
+      border-top: 1px solid #e5e5e5;
+      margin: 14px 0;
+    }
+
+    .sub-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: #888;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 10px;
+    }
+
+    .error {
+      font-size: 11px;
+      color: #e05252;
+      margin-bottom: 8px;
+      display: none;
+    }
+
+    /* ── 履歴ボタン ── */
+    #history-toggle {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: auto;
+      height: 24px;
+      padding: 0 8px;
+      background: rgba(255,255,255,0.9);
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      font-size: 11px;
+      color: #555;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    #history-toggle:hover { background: #f0f0f0; border-color: #bbb; }
+
+    /* ── 履歴オーバーレイ・パネル ── */
+    #history-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.18);
+      z-index: 100;
+    }
+
+    #history-panel {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #fff;
+      border-top: 1px solid #e5e5e5;
+      border-radius: 10px 10px 0 0;
+      z-index: 101;
+      transform: translateY(100%);
+      transition: transform 0.25s cubic-bezier(0.32, 0.72, 0, 1);
+      display: flex;
+      flex-direction: column;
+      max-height: 70%;
+    }
+
+    #history-panel.open { transform: translateY(0); }
+
+    .history-panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px 10px;
+      border-bottom: 1px solid #f0f0f0;
+      flex-shrink: 0;
+    }
+
+    .history-panel-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: #1a1a1a;
+    }
+
+    .history-panel-close {
+      width: auto;
+      height: auto;
+      background: none;
+      border: none;
+      font-size: 18px;
+      color: #aaa;
+      cursor: pointer;
+      padding: 0 2px;
+      line-height: 1;
+    }
+
+    .history-panel-close:hover { color: #555; }
+
+    .history-panel-body {
+      overflow-y: auto;
+      padding: 10px 16px 16px;
+    }
+
+    /* ── 履歴アイテム ── */
+    .history-item {
+      border: 1px solid #e5e5e5;
+      border-radius: 6px;
+      padding: 8px 10px;
+      margin-bottom: 6px;
+      cursor: pointer;
+      transition: background 0.1s;
+    }
+
+    .history-item:hover { background: #f7f7f7; }
+
+    .history-item-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 3px;
+    }
+
+    .history-item-label { font-size: 11px; color: #888; }
+
+    .history-item-delete {
+      width: auto;
+      height: auto;
+      background: none;
+      color: #bbb;
+      font-size: 14px;
+      padding: 0 2px;
+      line-height: 1;
+      border-radius: 3px;
+    }
+
+    .history-item-delete:hover { color: #e05252; background: none; }
+
+    .history-item-preview { font-size: 12px; color: #333; }
+
+    /* ── 固定フッター ── */
+    .footer {
+      flex-shrink: 0;
+      padding: 10px 16px;
+      border-top: 1px solid #e5e5e5;
+      background: #fff;
+    }
+
+    button {
+      width: 100%;
+      height: 32px;
+      border: none;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s, opacity 0.15s;
+    }
+
+    .btn-primary { background: #18a0fb; color: #fff; }
+    .btn-primary:hover  { background: #0d8ce0; }
+    .btn-primary:active { opacity: 0.85; }
+  </style>
+</head>
+<body>
+
+  <!-- ── タブバー ── -->
+  <div class="tab-bar">
+    <div class="tab active" data-tab="names">名前</div>
+    <div class="tab" data-tab="date">日付</div>
+    <div class="tab" data-tab="numbers">数値</div>
+    <div class="tab" data-tab="csv">CSV</div>
+  </div>
+
+  <!-- ── 名前タブ ── -->
+  <div class="tab-content active" id="tab-names">
+    <p class="description">選択中のテキストを日本人のダミー名前（漢字）に置き換えます。</p>
+
+    <div class="radio-row">
+      <span>文字数</span>
+      <label class="radio-option">
+        <input type="radio" name="name-mode" value="random" checked /> ランダム（3〜6文字）
+      </label>
+      <label class="radio-option">
+        <input type="radio" name="name-mode" value="fixed" /> 文字数指定
+      </label>
+    </div>
+
+    <div class="field-row" id="name-length-row" style="display:none;">
+      <label>文字数</label>
+      <input type="number" id="name-length" value="12" min="2" max="12" />
+      <span class="unit">文字（姓＋名、スペース除く・最大12文字）</span>
+    </div>
+  </div>
+
+  <!-- ── 日付タブ ── -->
+  <div class="tab-content" id="tab-date">
+    <p class="description">選択中のテキストを日付（YYYY/MM/DD）に置き換えます。</p>
+
+    <div class="field-row">
+      <label>年の範囲</label>
+      <input type="number" id="year-from" value="2026" min="1900" max="2100"
+        style="width:72px;" />
+      <span class="sep">〜</span>
+      <input type="number" id="year-to" value="2026" min="1900" max="2100"
+        style="width:72px;" />
+    </div>
+
+    <div class="radio-row">
+      <span>並び順</span>
+      <label class="radio-option">
+        <input type="radio" name="date-order" value="random" checked /> ランダム
+      </label>
+      <label class="radio-option">
+        <input type="radio" name="date-order" value="asc" /> 昇順
+      </label>
+      <label class="radio-option">
+        <input type="radio" name="date-order" value="desc" /> 降順
+      </label>
+    </div>
+
+    <div class="error" id="date-error">開始年は終了年以下にしてください。</div>
+  </div>
+
+  <!-- ── 数値タブ ── -->
+  <div class="tab-content" id="tab-numbers">
+    <p class="description">選択中のテキストを数値に置き換えます。</p>
+
+    <div class="radio-row">
+      <span>種類</span>
+      <label class="radio-option">
+        <input type="radio" name="number-mode" value="random" checked /> ランダム
+      </label>
+      <label class="radio-option">
+        <input type="radio" name="number-mode" value="sequential" /> 連番
+      </label>
+      <label class="radio-option">
+        <input type="radio" name="number-mode" value="fixed" /> 任意
+      </label>
+    </div>
+
+    <!-- ランダム数値 -->
+    <div id="random-number-section">
+      <div class="field-row">
+        <label>最小桁数</label>
+        <input type="number" id="min-digits" value="1" min="1" max="15" />
+        <span class="unit">桁</span>
+        <span class="sep">〜</span>
+        <label>最大桁数</label>
+        <input type="number" id="max-digits" value="2" min="1" max="15" />
+        <span class="unit">桁</span>
+      </div>
+      <label class="checkbox-row">
+        <input type="checkbox" id="numbers-comma" /> カンマを追加
+      </label>
+      <div class="error" id="digits-error">最小桁数は最大桁数以下にしてください。</div>
+    </div>
+
+    <!-- 任意の数値 -->
+    <div id="fixed-number-section" style="display:none;">
+      <div class="field-row">
+        <label>数値</label>
+        <input type="text" id="fixed-value" placeholder="例: 12345"
+          style="flex:1; height:30px; padding:0 8px; border:1px solid #ccc; border-radius:4px; font-size:12px; outline:none;" />
+      </div>
+      <label class="checkbox-row">
+        <input type="checkbox" id="fixed-comma" /> カンマを追加
+      </label>
+      <div class="error" id="fixed-error">数値を入力してください。</div>
+    </div>
+
+    <!-- 連番 -->
+    <div id="sequential-number-section" style="display:none;">
+      <div class="field-row">
+        <label>開始番号</label>
+        <input type="number" id="seq-start" value="1" min="0"
+          style="width:64px; height:30px; padding:0 8px; border:1px solid #ccc; border-radius:4px; font-size:12px; outline:none;" />
+        <label>ステップ</label>
+        <input type="number" id="seq-step" value="1" min="1"
+          style="width:56px; height:30px; padding:0 8px; border:1px solid #ccc; border-radius:4px; font-size:12px; outline:none;" />
+      </div>
+      <div class="radio-row">
+        <span>並び順</span>
+        <label class="radio-option">
+          <input type="radio" name="seq-order" value="asc" checked /> 昇順
+        </label>
+        <label class="radio-option">
+          <input type="radio" name="seq-order" value="desc" /> 降順
+        </label>
+      </div>
+      <div class="field-row">
+        <label>桁数</label>
+        <input type="number" id="seq-digits" value="1" min="1" max="10" />
+        <span class="unit">桁（ゼロ埋め）</span>
+      </div>
+    </div>
+
+    <!-- 小数点 -->
+    <div class="field-row" style="margin-top:4px;">
+      <label class="checkbox-row" style="margin-bottom:0;">
+        <input type="checkbox" id="decimal-enabled" /> 小数点を追加
+      </label>
+      <div id="decimal-places-row" style="display:none; align-items:center; gap:6px;">
+        <label>小数点以下</label>
+        <input type="number" id="decimal-places" value="2" min="1" max="10"
+          style="width:48px; height:30px; padding:0 8px; border:1px solid #ccc; border-radius:4px; font-size:12px; outline:none;" />
+        <span class="unit">桁</span>
+      </div>
+    </div>
+
+    <!-- 接頭辞 -->
+    <div class="field-row">
+      <label class="checkbox-row" style="margin-bottom:0;">
+        <input type="checkbox" id="prefix-enabled" /> 接頭辞を追加
+      </label>
+      <input type="text" id="prefix-value" placeholder="例: 約、¥"
+        style="flex:1; height:30px; padding:0 8px; border:1px solid #ccc; border-radius:4px; font-size:12px; outline:none; display:none;" />
+    </div>
+
+    <!-- 接尾辞 -->
+    <div class="field-row">
+      <label class="checkbox-row" style="margin-bottom:0;">
+        <input type="checkbox" id="suffix-enabled" /> 接尾辞を追加
+      </label>
+      <input type="text" id="suffix-value" placeholder="例: 日、時間、円"
+        style="flex:1; height:30px; padding:0 8px; border:1px solid #ccc; border-radius:4px; font-size:12px; outline:none; display:none;" />
+    </div>
+  </div>
+
+  <!-- ── CSV タブ ── -->
+  <div class="tab-content" id="tab-csv">
+    <p class="description">カンマまたは改行区切りのテキストを貼り付けて、選択中のテキストを順に置き換えます。</p>
+
+    <div style="position:relative;">
+      <textarea id="csv-textarea" placeholder="例: 山田 太郎, 田中 進, 高橋 花子"
+        style="width:100%; height:160px; padding:8px; padding-right:60px; border:1px solid #ccc; border-radius:4px; font-size:12px; resize:vertical; outline:none; font-family:inherit;"></textarea>
+      <button id="history-toggle" title="履歴">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+        </svg>
+        履歴
+      </button>
+    </div>
+
+    <div style="margin-top:6px;">
+      <input type="file" id="csv-file" accept=".csv,.txt" style="display:none;" />
+      <span id="csv-count" style="font-size:11px; color:#888;"></span>
+    </div>
+    <div class="error" id="csv-error" style="margin-top:4px;">データを入力してください。</div>
+  </div>
+
+  <!-- ── 履歴オーバーレイ ── -->
+  <div id="history-overlay"></div>
+
+  <!-- ── 履歴パネル ── -->
+  <div id="history-panel">
+    <div class="history-panel-header">
+      <span class="history-panel-title">履歴</span>
+      <button class="history-panel-close" id="history-close">×</button>
+    </div>
+    <div class="history-panel-body">
+      <div id="csv-history-list">
+        <p style="font-size:12px; color:#aaa;">履歴はまだありません。</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── 固定フッター ── -->
+  <div class="footer">
+    <button class="btn-primary" id="btn-apply">適用</button>
+  </div>
+
+  <script>
+    // ── タブ切り替え ──
+    document.querySelectorAll('.tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+        tab.classList.add('active');
+        document.getElementById('tab-' + tab.dataset.tab).classList.add('active');
+      });
+    });
+
+    // ── 名前：文字数モード切り替え ──
+    document.querySelectorAll('input[name="name-mode"]').forEach(radio => {
+      radio.addEventListener('change', () => {
+        const isFixed = document.querySelector('input[name="name-mode"]:checked').value === 'fixed';
+        document.getElementById('name-length-row').style.display = isFixed ? 'flex' : 'none';
+      });
+    });
+
+    // ── 日付：入力エラークリア ──
+    ['year-from', 'year-to'].forEach(id => {
+      document.getElementById(id).addEventListener('input', () => {
+        document.getElementById('date-error').style.display = 'none';
+      });
+    });
+
+    // ── 数値：ランダム / 任意 / 連番 切り替え ──
+    document.querySelectorAll('input[name="number-mode"]').forEach(radio => {
+      radio.addEventListener('change', () => {
+        const mode = document.querySelector('input[name="number-mode"]:checked').value;
+        document.getElementById('random-number-section').style.display     = mode === 'random'     ? 'block' : 'none';
+        document.getElementById('fixed-number-section').style.display      = mode === 'fixed'      ? 'block' : 'none';
+        document.getElementById('sequential-number-section').style.display = mode === 'sequential' ? 'block' : 'none';
+      });
+    });
+
+    // ── 小数点チェックボックス ──
+    document.getElementById('decimal-enabled').addEventListener('change', () => {
+      document.getElementById('decimal-places-row').style.display =
+        document.getElementById('decimal-enabled').checked ? 'flex' : 'none';
+    });
+
+    // ── 接頭辞・接尾辞チェックボックス ──
+    document.getElementById('prefix-enabled').addEventListener('change', () => {
+      document.getElementById('prefix-value').style.display =
+        document.getElementById('prefix-enabled').checked ? '' : 'none';
+    });
+
+    document.getElementById('suffix-enabled').addEventListener('change', () => {
+      document.getElementById('suffix-value').style.display =
+        document.getElementById('suffix-enabled').checked ? '' : 'none';
+    });
+
+    // ── 入力エラークリア ──
+    ['min-digits', 'max-digits'].forEach(id => {
+      document.getElementById(id).addEventListener('input', () => {
+        document.getElementById('digits-error').style.display = 'none';
+      });
+    });
+    document.getElementById('fixed-value').addEventListener('input', () => {
+      document.getElementById('fixed-error').style.display = 'none';
+    });
+
+    // ── 履歴パネル開閉 ──
+    function openHistoryPanel() {
+      document.getElementById('history-overlay').style.display = 'block';
+      document.getElementById('history-panel').classList.add('open');
+    }
+
+    function closeHistoryPanel() {
+      document.getElementById('history-overlay').style.display = 'none';
+      document.getElementById('history-panel').classList.remove('open');
+    }
+
+    document.getElementById('history-toggle').addEventListener('click', openHistoryPanel);
+    document.getElementById('history-close').addEventListener('click', closeHistoryPanel);
+    document.getElementById('history-overlay').addEventListener('click', closeHistoryPanel);
+
+    // ── CSV ──
+    function parseCSV(text) {
+      return text.split(/[\n,]/).map(s => s.trim()).filter(s => s.length > 0);
+    }
+
+    function updateCSVCount() {
+      const items = parseCSV(document.getElementById('csv-textarea').value);
+      document.getElementById('csv-count').textContent = items.length > 0 ? `${items.length}件` : '';
+    }
+
+    document.getElementById('csv-textarea').addEventListener('input', () => {
+      updateCSVCount();
+      document.getElementById('csv-error').style.display = 'none';
+    });
+
+    document.getElementById('csv-file').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        document.getElementById('csv-textarea').value = ev.target.result;
+        updateCSVCount();
+        document.getElementById('csv-error').style.display = 'none';
+      };
+      reader.readAsText(file);
+    });
+
+    function renderHistory(history) {
+      const container = document.getElementById('csv-history-list');
+      if (!history || history.length === 0) {
+        container.innerHTML = '<p style="font-size:12px; color:#aaa;">履歴はまだありません。</p>';
+        return;
+      }
+      container.innerHTML = history.map((entry, i) => {
+        const preview = entry.items.slice(0, 3).join('、') + (entry.items.length > 3 ? '…' : '');
+        return `<div class="history-item" data-index="${i}">
+          <div class="history-item-header">
+            <span class="history-item-label">${entry.label} · ${entry.items.length}件</span>
+            <button class="history-item-delete" data-delete="${i}" title="削除">×</button>
+          </div>
+          <div class="history-item-preview">${preview}</div>
+        </div>`;
+      }).join('');
+
+      container.querySelectorAll('.history-item').forEach(el => {
+        el.addEventListener('click', (e) => {
+          if (e.target.dataset.delete !== undefined) return;
+          const idx = parseInt(el.dataset.index);
+          const entry = history[idx];
+          document.getElementById('csv-textarea').value = entry.items.join('\n');
+          updateCSVCount();
+          closeHistoryPanel();
+        });
+      });
+
+      container.querySelectorAll('.history-item-delete').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const idx = parseInt(btn.dataset.delete);
+          parent.postMessage({ pluginMessage: { type: 'delete-history', index: idx } }, '*');
+        });
+      });
+    }
+
+    // プラグイン本体からのメッセージ受信
+    window.onmessage = (event) => {
+      const msg = event.data.pluginMessage;
+      if (!msg) return;
+      if (msg.type === 'history-loaded' || msg.type === 'history-updated') {
+        renderHistory(msg.history);
+      }
+    };
+
+    // ── 適用ボタン（タブに応じて処理を振り分け） ──
+    document.getElementById('btn-apply').addEventListener('click', () => {
+      const activeTab = document.querySelector('.tab.active').dataset.tab;
+
+      if (activeTab === 'names') {
+        const mode = document.querySelector('input[name="name-mode"]:checked').value;
+        const nameLength = mode === 'fixed'
+          ? parseInt(document.getElementById('name-length').value, 10)
+          : undefined;
+        parent.postMessage({ pluginMessage: { type: 'replace-names', nameLength } }, '*');
+
+      } else if (activeTab === 'date') {
+        const yearFrom = parseInt(document.getElementById('year-from').value, 10);
+        const yearTo   = parseInt(document.getElementById('year-to').value, 10);
+        const errorEl  = document.getElementById('date-error');
+        if (yearFrom > yearTo) { errorEl.style.display = 'block'; return; }
+        errorEl.style.display = 'none';
+        const order = document.querySelector('input[name="date-order"]:checked').value;
+        parent.postMessage({ pluginMessage: { type: 'replace-date', yearFrom, yearTo, order } }, '*');
+
+      } else if (activeTab === 'csv') {
+        const items = parseCSV(document.getElementById('csv-textarea').value);
+        const errorEl = document.getElementById('csv-error');
+        if (items.length === 0) { errorEl.style.display = 'block'; return; }
+        errorEl.style.display = 'none';
+        parent.postMessage({ pluginMessage: { type: 'replace-list', items } }, '*');
+
+      } else if (activeTab === 'numbers') {
+        const mode   = document.querySelector('input[name="number-mode"]:checked').value;
+        const decimalPlaces = document.getElementById('decimal-enabled').checked
+          ? parseInt(document.getElementById('decimal-places').value, 10)
+          : 0;
+        const prefix = document.getElementById('prefix-enabled').checked
+          ? document.getElementById('prefix-value').value
+          : '';
+        const suffix = document.getElementById('suffix-enabled').checked
+          ? document.getElementById('suffix-value').value
+          : '';
+
+        if (mode === 'random') {
+          const minDigits = parseInt(document.getElementById('min-digits').value, 10);
+          const maxDigits = parseInt(document.getElementById('max-digits').value, 10);
+          const errorEl   = document.getElementById('digits-error');
+          if (minDigits > maxDigits || minDigits < 1 || maxDigits < 1) {
+            errorEl.style.display = 'block'; return;
+          }
+          errorEl.style.display = 'none';
+          const useComma = document.getElementById('numbers-comma').checked;
+          parent.postMessage({ pluginMessage: { type: 'replace-numbers', minDigits, maxDigits, useComma, decimalPlaces, prefix, suffix } }, '*');
+        } else if (mode === 'fixed') {
+          const raw     = document.getElementById('fixed-value').value.trim();
+          const errorEl = document.getElementById('fixed-error');
+          if (!raw) { errorEl.style.display = 'block'; return; }
+          errorEl.style.display = 'none';
+          const useComma = document.getElementById('fixed-comma').checked;
+          parent.postMessage({ pluginMessage: { type: 'replace-fixed', value: raw, useComma, decimalPlaces, prefix, suffix } }, '*');
+        } else {
+          const seqStart  = parseInt(document.getElementById('seq-start').value, 10);
+          const seqStep   = Math.max(1, parseInt(document.getElementById('seq-step').value, 10));
+          const seqDigits = parseInt(document.getElementById('seq-digits').value, 10);
+          const seqOrder  = document.querySelector('input[name="seq-order"]:checked').value;
+          parent.postMessage({ pluginMessage: { type: 'replace-sequential', seqStart, seqStep, seqDigits, seqOrder, decimalPlaces, prefix, suffix } }, '*');
+        }
+      }
+    });
+  </script>
+</body>
+</html>
